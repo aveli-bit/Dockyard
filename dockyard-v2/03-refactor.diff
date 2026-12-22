@@ -1,0 +1,23 @@
+--- a/app.py
++++ b/app.py
+@@ -10,6 +10,10 @@
+         self.by_id = {}
+         self.cancelled = set()
+         self.lock = Lock()
++
++    def remaining(self, sku):
++        with self.lock:
++            return self.stock.get(sku)
+ 
+     def reserve(self, key, sku, quantity, ship=None):
+         with self.lock:
+@@ -58,8 +62,7 @@
+                 return self.respond(200, {"status": "ok"})
+             if self.path.startswith("/stock/"):
+                 sku = self.path.removeprefix("/stock/")
+-                with inventory.lock:
+-                    stock = inventory.stock.get(sku)
++                stock = inventory.remaining(sku)
+                 if stock is not None:
+                     return self.respond(200, {"sku": sku, "remaining": stock})
+             self.respond(404, {"error": "not_found"})
