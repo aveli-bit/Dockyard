@@ -1,0 +1,44 @@
+Python 3.12.3, pytest 8.3.5, Windows 11
+
+[baseline] python -m pytest -q --tb=short -k test_v1_http_each_payload_field
+FFF                                                                      [100%]
+================================== FAILURES ===================================
+__________________ test_v1_http_each_payload_field[change0] ___________________
+test_app.py:85: in test_v1_http_each_payload_field
+    assert first[0] == 201
+E   assert 400 == 201
+---------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [22/Dec/2026 18:41:25] "POST /reservations HTTP/1.1" 400 -
+__________________ test_v1_http_each_payload_field[change1] ___________________
+test_app.py:85: in test_v1_http_each_payload_field
+    assert first[0] == 201
+E   assert 400 == 201
+---------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [22/Dec/2026 18:41:25] "POST /reservations HTTP/1.1" 400 -
+__________________ test_v1_http_each_payload_field[change2] ___________________
+test_app.py:85: in test_v1_http_each_payload_field
+    assert first[0] == 201
+E   assert 400 == 201
+---------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [22/Dec/2026 18:41:26] "POST /reservations HTTP/1.1" 400 -
+=========================== short test summary info ===========================
+FAILED test_app.py::test_v1_http_each_payload_field[change0] - assert 400 == 201
+FAILED test_app.py::test_v1_http_each_payload_field[change1] - assert 400 == 201
+FAILED test_app.py::test_v1_http_each_payload_field[change2] - assert 400 == 201
+3 failed, 9 deselected in 1.76s
+exit=1, expected=1
+
+[v1] python -m pytest -q --tb=short -k not test_v2
+..........                                                               [100%]
+10 passed, 2 deselected in 4.89s
+exit=0, expected=0
+
+[v2] python -m pytest -q --tb=short
+............                                                             [100%]
+12 passed in 5.40s
+exit=0, expected=0
+
+[refactor] python -m pytest -q --tb=short
+............                                                             [100%]
+12 passed in 5.44s
+exit=0, expected=0
