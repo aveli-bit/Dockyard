@@ -1,0 +1,35 @@
+--- a/app.py
++++ b/app.py
+@@ -9,9 +9,9 @@
+         self.operations = {}
+         self.lock = Lock()
+ 
+-    def reserve(self, key, sku, quantity):
++    def reserve(self, key, sku, quantity, ship=None):
+         with self.lock:
+-            payload = (sku, quantity)
++            payload = (sku, ship, quantity)
+             if key in self.operations:
+                 original, result = self.operations[key]
+                 return (201, result) if original == payload else (409, {"error": "idempotency_conflict"})
+@@ -58,12 +58,18 @@
+                 if not 0 < length <= 4096:
+                     raise ValueError("invalid length")
+                 payload = json.loads(self.rfile.read(length))
+-                sku, quantity = payload["sku"], payload["quantity"]
++                sku = payload.get("dock", payload.get("sku"))
++                quantity = payload["quantity"]
++                ship = payload.get("ship")
++                if ("dock" in payload and not ship) or ("ship" in payload and not isinstance(ship, str)):
++                    raise ValueError("invalid ship")
++                if "dock" in payload and payload.get("sku", sku) != sku:
++                    raise ValueError("ambiguous dock")
+                 if not key or not isinstance(sku, str) or type(quantity) is not int or quantity <= 0:
+                     raise ValueError("invalid reservation")
+             except (ValueError, KeyError, TypeError):
+                 return self.respond(400, {"error": "invalid_request"})
+-            self.respond(*inventory.reserve(key, sku, quantity))
++            self.respond(*inventory.reserve(key, sku, quantity, ship))
+ 
+     return ThreadingHTTPServer((host, port), Handler)
+ 
