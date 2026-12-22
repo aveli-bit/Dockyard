@@ -1,0 +1,56 @@
+--- a/app.py
++++ b/app.py
+@@ -7,6 +7,8 @@
+     def __init__(self):
+         self.stock = {"A": 10, "B": 6}
+         self.operations = {}
++        self.by_id = {}
++        self.cancelled = set()
+         self.lock = Lock()
+ 
+     def reserve(self, key, sku, quantity, ship=None):
+@@ -14,7 +16,9 @@
+             payload = (sku, ship, quantity)
+             if key in self.operations:
+                 original, result = self.operations[key]
+-                return (201, result) if original == payload else (409, {"error": "idempotency_conflict"})
++                if original == payload and result["reservation_id"] not in self.cancelled:
++                    return 201, result.copy()
++                return 409, {"error": "idempotency_conflict"}
+             if sku not in self.stock:
+                 return 404, {"error": "unknown_sku"}
+             if quantity > self.stock[sku]:
+@@ -23,7 +27,18 @@
+             result = {"reservation_id": len(self.operations) + 1, "sku": sku,
+                       "quantity": quantity, "remaining": self.stock[sku]}
+             self.operations[key] = (payload, result)
+-            return 201, result
++            self.by_id[result["reservation_id"]] = result
++            return 201, result.copy()
++
++    def cancel(self, reservation_id):
++        with self.lock:
++            result = self.by_id.get(reservation_id)
++            if result is None:
++                return 404, {"error": "not_found"}
++            if reservation_id not in self.cancelled:
++                self.stock[result["sku"]] += result["quantity"]
++                self.cancelled.add(reservation_id)
++            return 200, {"reservation_id": reservation_id, "status": "cancelled"}
+ 
+ 
+ def make_server(host="127.0.0.1", port=8080):
+@@ -50,6 +65,13 @@
+             self.respond(404, {"error": "not_found"})
+ 
+         def do_POST(self):
++            parts = self.path.split("/")
++            if len(parts) == 4 and parts[1] == "reservations" and parts[3] == "cancel":
++                try:
++                    reservation_id = int(parts[2])
++                except ValueError:
++                    return self.respond(404, {"error": "not_found"})
++                return self.respond(*inventory.cancel(reservation_id))
+             if self.path != "/reservations":
+                 return self.respond(404, {"error": "not_found"})
+             key = self.headers.get("Idempotency-Key", "").strip()
